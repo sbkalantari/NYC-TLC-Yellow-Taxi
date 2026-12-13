@@ -4,7 +4,7 @@
 
 ## Data provenance and verification status
 
-**Important reproducibility note:** the committed daily aggregation is a derived input table, not the original NYC TLC Parquet source files. The January–April monthly totals and model metrics in this report should be treated as provisional until the daily counts are independently regenerated from the official monthly Yellow Taxi Parquet files and compared date-by-date. The source Parquet files were not included in this repository, and this report does not claim that those raw files were independently re-downloaded and audited during publication. In particular, unusually low daily counts should be checked against the source before interpreting them as genuine demand changes. The script's structural checks (120 unique consecutive dates, non-null and non-negative counts) do not establish source-data authenticity or completeness.
+**Data provenance:** the project author supplied the four monthly Yellow Taxi Parquet files (January–April 2026) and ran a local pandas/PyArrow aggregation of `tpep_pickup_datetime` into daily counts. The resulting CSV was uploaded and checked for the requested 120-day date range, continuity, monthly totals, and model reproducibility. The raw Parquet files are intentionally not committed to GitHub. This review validates the supplied daily aggregation's structure and the calculations performed from it; it is not an independent TLC source certification or a row-by-row re-read of the raw Parquet files by this report. Five dates outside the requested window in the initial export were excluded. Two unusually low daily counts remain flagged for source-level review: January 25 (44,858) and February 23 (26,039). Their cause is not established by this aggregation.
 
 The forecasting analysis uses 120 consecutive daily pickup-count observations from January 1 through April 30, 2026. The daily series has 120 unique consecutive dates and contains no null or negative counts. Five out-of-window dates in the first export were excluded before modelling. Two notably low daily totals (January 25: 44,858; February 23: 26,039) remain flagged for source-level review; their cause is not established by this aggregation.
 
@@ -24,7 +24,7 @@ Predictions are **one-step-ahead**: the actual counts from preceding days are av
 | 2026-03 | 31 | 3,952,443 | 101,370 | 161,051 |
 | 2026-04 | 30 | 3,831,230 | 99,708 | 161,081 |
 
-April mean daily demand was 127,708, compared with 123,080 over the reference period January 15–March 31, a descriptive change of +3.76%. This is a temporal-shift indicator, not a causal explanation.
+April mean daily demand was 127,708, compared with 124,627 over the reference period January 15–March 31, a descriptive change of +2.47%. This is a temporal-shift indicator, not a causal explanation. This is a temporal-shift indicator, not a causal explanation.
 
 ## Models and test results
 
@@ -43,14 +43,14 @@ The Random Forest configuration selected on March validation was `max_depth=2`, 
 
 ## Uncertainty and large-error interpretation
 
-The exploratory bootstrap 95% interval for Random Forest test MAE is 5,686–10,235 trips/day. It resamples the 30 April absolute errors and should be interpreted cautiously because it does not account for all temporal dependence or month-to-month variation.
+The exploratory bootstrap 95% interval for Random Forest test MAE is 5,686–10,235 trips/day (10,000 resamples of 30 April absolute errors; seed 42). It resamples the 30 April absolute errors and should be interpreted cautiously because it does not account for all temporal dependence or month-to-month variation.
 
 Large daily errors may arise around abrupt demand changes, unusual weather, holidays, operational disruptions, or data anomalies. The daily-count-only dataset does not contain covariates to attribute errors to specific causes.
 
 ## Extended analyses
 
 1. **Temporal shift:** April mean daily demand is +3.76% versus the January 15–March 31 reference mean.
-2. **Day-type evaluation:** weekday/weekend subgroup metrics are in `outputs/phase3/subgroup_evaluation.csv`.
+2. **Day-type evaluation:** weekday/weekend subgroup metrics are in `outputs/phase3/subgroup_evaluation.csv (recomputed from the corrected April test predictions)`.
 3. **Uncertainty:** a day-level bootstrap interval is in `outputs/phase3/test_uncertainty.csv`.
 
 ## Reproducibility
