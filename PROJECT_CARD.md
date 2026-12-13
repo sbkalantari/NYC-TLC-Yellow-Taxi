@@ -217,3 +217,14 @@ Both project phases have been completed and published as GitHub releases.
 - **Test result:** seven-day seasonal naive achieved MAE 7,750.87 and RMSE 9,221.05; Random Forest achieved MAE 7,860.17 and RMSE 10,137.50. The simple seasonal baseline slightly outperformed the ensemble.
 - **Reproducibility:** `src/phase3/forecasting.py`, `configs/phase3_config.json`, and the daily aggregation in `outputs/tables/daily_demand_2026_jan_apr.csv`.
 - **Limitations:** four months and one held-out month do not establish annual seasonality; forecasts are one-step-ahead and citywide.
+
+
+## Phase 3 — Daily demand forecasting
+
+- Four monthly Yellow Taxi Parquet files (January–April 2026) were aggregated locally by pickup date into 120 consecutive daily observations.
+- Training: January 15–February 28; validation: March; locked test: April; one-step-ahead evaluation.
+- Baselines: previous-day naive and seven-day seasonal naive; models: Ridge and Random Forest.
+- On April, the seven-day seasonal naive baseline achieved MAE 7,750.50; Random Forest achieved MAE 7,859.92. The ensemble did not outperform the strongest baseline.
+- April mean demand was 2.47% above the January 15–March 31 reference mean. This descriptive difference is not causal evidence.
+- January 25 (44,858) and February 23 (26,039) have unusually low daily totals and require further source-level validation.
+- See `outputs/reports/phase_3_report.md` for protocol, error analysis, uncertainty, limitations, and reproducibility instructions.
