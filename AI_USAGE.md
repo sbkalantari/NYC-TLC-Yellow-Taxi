@@ -122,3 +122,15 @@
 ## Phase 3 — additional use and validation record
 
 For Phase 3, ChatGPT was also used to help design and review a chronological one-step-ahead forecasting workflow, document baseline and model comparisons, and troubleshoot reproducibility and repository organization. The four monthly Yellow Taxi Parquet files for January–April 2026 were supplied by the project author and locally processed with pandas/PyArrow to count rows by `tpep_pickup_datetime` date. The daily series was restricted to 2026-01-01 through 2026-04-30 (120 consecutive dates); five out-of-window dates in the initial export were excluded. The regenerated series, monthly audit, test benchmark, predictions, and validation search were committed. Two unusually low daily counts (2026-01-25 and 2026-02-23) were explicitly flagged for further source-level investigation. This is a structural and arithmetic check, not an independent certification by TLC or proof that all source records are complete. Forecasting results remain subject to the limitations documented in the Phase 3 report. AI-generated suggestions and interpretations were not treated as independently verified facts.
+
+
+## نمونه درخواست‌ها و پروتکل‌های مورد استفاده
+
+نمونه‌هایی از درخواست‌های واقعی/نماینده در طول کار:
+
+- «برای شمارش تقاضای روزانه، تاریخ شروع سفر را به روز تبدیل کن و تعداد سفرها را برای هر روز محاسبه کن؛ داده خام را حذف نکن.»
+- «یک تقسیم زمانی آموزش/اعتبارسنجی/آزمون طراحی کن که از نشت اطلاعات جلوگیری کند و مجموعه آزمون نهایی در تنظیم ابرپارامترها استفاده نشود.»
+- «مدل‌های مبنا را با Ridge و Random Forest بر اساس MAE، RMSE و R² مقایسه کن و محدودیت‌های نتایج را توضیح بده.»
+- «ساختار مخزن و خروجی‌ها را با الزامات تحویل و تکرارپذیری بررسی کن.»
+
+پروتکل اعتبارسنجی فاز سوم شامل کنترل ۱۲۰ تاریخ متوالی، بررسی نبود تاریخ تکراری و مقدار هدف تهی/منفی، جداسازی زمانی train/validation/test، انتخاب ابرپارامتر فقط با داده اعتبارسنجی، ارزیابی نهایی روی آوریل و ثبت روزهای دارای شمارش غیرمعمول بدون حذف خودکار آن‌ها بود. اجرای موفق GitHub Actions فقط اجرای موفق اسکریپت و آزمون‌های تعریف‌شده را نشان می‌دهد و جایگزین ممیزی مستقل منبع TLC نیست.
