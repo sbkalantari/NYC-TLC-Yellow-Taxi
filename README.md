@@ -485,7 +485,7 @@ April test results:
 
 | Model | MAE | RMSE | R² |
 |---|---:|---:|---:|
-| 7-day seasonal naive | 7,750.87 | 9,221.05 | 0.560 |
+| 7-day seasonal naive | 7,750.50 | 9,221.05 | 0.560 |
 | Random Forest | 7,860.17 | 10,137.50 | 0.469 |
 | Ridge | 10,522.22 | 13,113.60 | 0.111 |
 | Previous-day naive | 11,697.40 | 14,871.08 | -0.143 |
