@@ -2,6 +2,10 @@
 
 ## Executive summary
 
+## Data provenance and verification status
+
+**Important reproducibility note:** the committed daily aggregation is a derived input table, not the original NYC TLC Parquet source files. The January–April monthly totals and model metrics in this report should be treated as provisional until the daily counts are independently regenerated from the official monthly Yellow Taxi Parquet files and compared date-by-date. The source Parquet files were not included in this repository, and this report does not claim that those raw files were independently re-downloaded and audited during publication. In particular, unusually low daily counts should be checked against the source before interpreting them as genuine demand changes. The script's structural checks (120 unique consecutive dates, non-null and non-negative counts) do not establish source-data authenticity or completeness.
+
 The forecasting analysis uses 120 consecutive daily pickup-count observations from January 1 through April 30, 2026. The daily series has no duplicate or missing dates and contains no null or negative counts.
 
 The chronological protocol is:
