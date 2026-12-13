@@ -442,3 +442,53 @@ outputs/reports/phase_2_report.md
 ## مجوز و ارجاع به منبع داده
 
 داده‌های اولیه توسط NYC Taxi & Limousine Commission (TLC) ارائه شده‌اند. هنگام استفاده یا انتشار مجدد داده‌ها، شرایط استفاده و الزامات ارجاع به منبع رسمی TLC باید رعایت شوند.
+
+# Phase 3 — Predictive Modeling and Experimental Design (January–April 2026)
+
+Phase 3 extends daily citywide Yellow Taxi pickup-demand forecasting to **120 consecutive daily observations** (January 1–April 30, 2026).
+
+- **Training:** January 15–February 28 (45 supervised dates; first 14 days initialize lag features).
+- **Validation:** March 1–31 (31 dates), used for Random Forest hyperparameter selection.
+- **Locked test:** April 1–30 (30 dates).
+- **Forecast horizon:** one-step-ahead; prior observed daily counts are available for lag features.
+- **Models:** previous-day naive, 7-day seasonal naive, Ridge regression, and Random Forest.
+- **Metrics:** MAE, RMSE, and R².
+
+April test results:
+
+| Model | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| 7-day seasonal naive | 7,750.87 | 9,221.05 | 0.560 |
+| Random Forest | 7,860.17 | 10,137.50 | 0.469 |
+| Ridge | 10,522.22 | 13,113.60 | 0.111 |
+| Previous-day naive | 11,697.40 | 14,871.08 | -0.143 |
+
+The seasonal-naive baseline slightly outperformed Random Forest on April MAE. The ensemble therefore does not demonstrate a clear gain over the strongest simple baseline. The report also documents temporal shift, weekday/weekend results, exploratory uncertainty, and limitations.
+
+Run from the repository root:
+
+```bash
+python -m pip install pandas numpy scikit-learn
+python src/phase3/forecasting.py
+```
+
+Main Phase 3 artifacts:
+- `src/phase3/forecasting.py`
+- `configs/phase3_config.json`
+- `outputs/tables/daily_demand_2026_jan_apr.csv`
+- `outputs/reports/phase_3_report.md`
+- `outputs/phase3/test_benchmark.csv`
+- `outputs/phase3/test_predictions.csv`
+- `outputs/phase3/validation_hyperparameter_search.csv`
+- `outputs/phase3/monthly_data_audit.csv`
+- `outputs/phase3/subgroup_evaluation.csv`
+- `outputs/phase3/temporal_shift_summary.csv`
+- `outputs/phase3/test_uncertainty.csv`
+
+**Limitations:** four months and one held-out test month are not sufficient to establish annual seasonality or long-term generalization. The forecasts are one-step-ahead citywide daily totals, not zone-level or multi-day-ahead predictions. Raw Parquet source files are not committed; the compact daily aggregation is included.
+
+## GitHub milestones
+
+- `phase-1` — data audit and exploratory analysis
+- `phase-2` — feature engineering, clustering, and anomaly detection
+- `phase-3` — January–April daily demand forecasting
