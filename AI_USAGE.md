@@ -118,3 +118,7 @@
 اجرای مجدد تحلیل به دسترسی به داده‌های منبع TLC، فایل‌های جغرافیایی موردنیاز و نصب وابستگی‌های نرم‌افزاری فهرست‌شده در `requirements.txt` نیاز دارد.
 
 طبق تنظیم فعلی `.gitignore`، فایل‌های داده خام و برخی خروجی‌های تولیدشده در Git ثبت نمی‌شوند و برای بازتولید کامل نتایج باید جداگانه در دسترس باشند.
+
+## Phase 3 — additional use and validation record
+
+For Phase 3, ChatGPT was also used to help design and review a chronological one-step-ahead forecasting workflow, document baseline and model comparisons, and troubleshoot reproducibility and repository organization. The four monthly Yellow Taxi Parquet files for January–April 2026 were supplied by the project author and locally processed with pandas/PyArrow to count rows by `tpep_pickup_datetime` date. The daily series was restricted to 2026-01-01 through 2026-04-30 (120 consecutive dates); five out-of-window dates in the initial export were excluded. The regenerated series, monthly audit, test benchmark, predictions, and validation search were committed. Two unusually low daily counts (2026-01-25 and 2026-02-23) were explicitly flagged for further source-level investigation. This is a structural and arithmetic check, not an independent certification by TLC or proof that all source records are complete. Forecasting results remain subject to the limitations documented in the Phase 3 report. AI-generated suggestions and interpretations were not treated as independently verified facts.
