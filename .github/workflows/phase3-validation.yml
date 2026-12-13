@@ -1,0 +1,42 @@
+name: Phase 3 reproducibility check
+
+on:
+  push:
+    paths:
+      - 'src/phase3/**'
+      - 'configs/phase3_config.json'
+      - 'outputs/tables/daily_demand_2026_jan_apr.csv'
+      - '.github/workflows/phase3-validation.yml'
+  pull_request:
+    paths:
+      - 'src/phase3/**'
+      - 'configs/phase3_config.json'
+      - 'outputs/tables/daily_demand_2026_jan_apr.csv'
+      - '.github/workflows/phase3-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  phase3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install minimal dependencies
+        run: python -m pip install --upgrade pip pandas numpy scikit-learn
+      - name: Re-run Phase 3 forecasting and evaluation
+        run: python src/phase3/forecasting.py
+      - name: Verify benchmark artifact
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          from pathlib import Path
+          d = pd.read_csv(Path('outputs/phase3/test_benchmark.csv'))
+          assert set(['Model','MAE','RMSE','R2']).issubset(d.columns)
+          assert len(d) == 4 and d[['MAE','RMSE','R2']].notna().all().all()
+          print(d.to_string(index=False))
+          PY
