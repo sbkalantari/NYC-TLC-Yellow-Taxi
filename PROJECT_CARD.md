@@ -1,230 +1,93 @@
-\# PROJECT CARD — NYC TLC Yellow Taxi (Phase 1 \& Phase 2)
+# PROJECT CARD — NYC TLC Yellow Taxi
 
+## Project overview
 
+This project studies NYC Yellow Taxi trip records through three phases: exploratory data analysis, trip-level machine learning, and daily demand forecasting.
 
-\## Project Overview
+## Data scope
 
+- Phases 1–2: March 2026 Yellow Taxi trip records; unit of analysis is an individual trip.
+- Phase 3: daily citywide pickup counts from January 1 through April 30, 2026 (120 consecutive dates), aggregated by the calendar date of `tpep_pickup_datetime`.
+- Geographic context: NYC TLC Taxi Zone Shapefile and Taxi Zone Lookup Table.
+- Raw monthly Parquet files are intentionally excluded from Git. Download them from the official NYC TLC data page and place them under `data/raw/`.
 
+## Phase 1 — Data understanding and exploratory analysis
 
-This project analyzes NYC Yellow Taxi trip records for March 2026. It combines data quality assessment, exploratory data analysis, demand forecasting, feature engineering, clustering, and anomaly detection.
+- Data structure, missingness, duplicates, and data-quality assessment
+- Descriptive statistics and distribution analysis
+- Hourly, weekday, and daily demand patterns
+- Pickup/drop-off zone and origin-destination analysis
+- Naive and seasonal-naive forecasting baselines
 
+## Phase 2 — Feature engineering and machine learning
 
+- Temporal, cyclical, and data-quality features
+- K-Means clustering and PCA
+- Cluster profiling and spatial analysis
+- Stability checks across samples/seeds
+- Isolation Forest anomaly detection
 
-The project is organized into two phases.
+Key results:
+- Feature engineering produced 45 columns.
+- `payment_type_zero` and `missing_profile` each flagged 945,748 rows, with zero mismatches.
+- Six PCA components explained approximately 95.79% of variance.
+- The selected two-cluster K-Means solution had silhouette score approximately 0.250 (limited/moderate separation).
+- Isolation Forest flagged 3,000 observations in a 150,000-row sample at 2% contamination. These are statistical anomalies, not confirmed fraud.
 
+## Phase 3 — Daily demand forecasting and evaluation
 
+- Target: number of Yellow Taxi pickups per calendar day across NYC.
+- Observation period: 2026-01-01 to 2026-04-30 (120 daily observations).
+- Feature warm-up: first 14 days.
+- Training: 2026-01-15 to 2026-02-28.
+- Validation: 2026-03-01 to 2026-03-31.
+- Locked test: 2026-04-01 to 2026-04-30.
+- Forecast horizon: one-step-ahead; prior observed daily counts are available for lag features.
+- Models: previous-day naive, 7-day seasonal naive, Ridge, and Random Forest.
+- Hyperparameters are selected on validation MAE only; April is not used for tuning.
 
-\## Phase 1 — Data Understanding and Exploratory Analysis
+April test results:
 
+| Model | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| 7-day seasonal naive | 7,750.50 | 9,220.82 | 0.560 |
+| Random Forest | 7,859.92 | 10,137.23 | 0.469 |
+| Ridge | 10,521.86 | 13,113.18 | 0.111 |
+| Previous-day naive | 11,697.17 | 14,871.01 | -0.143 |
 
+The strongest simple baseline slightly outperformed Random Forest on the locked April MAE. The ensemble therefore does not demonstrate a clear improvement over the best baseline.
 
-\- Data auditing and quality assessment
+Data audit totals: January 3,724,894; February 3,399,866; March 3,952,443; April 3,831,230 trips. Two unusually low daily counts (January 25: 44,858; February 23: 26,039) remain flagged. They are not silently removed and their causes are not established by the daily aggregation.
 
-\- Missing-value and invalid-record analysis
+## Reproducibility
 
-\- Descriptive statistics and distribution analysis
+- Phase 3 code: `src/phase3/forecasting.py`
+- Phase 3 notebook: `notebooks/phase3_forecasting.ipynb`
+- Configuration: `configs/phase3_config.json`
+- Reports: `outputs/reports/`
+- Metrics, predictions, audit, subgroup and uncertainty tables: `outputs/phase3/`
+- Daily series: `outputs/tables/daily_demand_2026_jan_apr.csv`
+- AI disclosure: `AI_USAGE.md`
 
-\- Temporal demand analysis by hour, weekday, and date
+Run Phase 3 from the repository root:
 
-\- Geographic pickup and drop-off analysis
+```bash
+python -m pip install -r requirements.txt
+python src/phase3/forecasting.py
+```
 
-\- Origin-destination analysis
+To rebuild the daily series from raw monthly Parquet files, use `src/phase3/build_daily_series.py` after placing the four files in `data/raw/`.
 
-\- Naive and Seasonal Naive demand forecasting
+## Limitations
 
-\- Forecast evaluation and error analysis
+- Only four months are available; annual seasonality and long-term generalization cannot be established.
+- The final test contains one month (30 days).
+- The analysis is citywide and daily; it does not forecast individual zones or within-day demand.
+- The two low-count days require source-level contextual investigation.
+- Forecast errors and Isolation Forest flags are statistical findings, not evidence of misconduct.
 
+## Versioning
 
-
-\## Phase 2 — Feature Engineering and Machine Learning
-
-
-
-\- Feature engineering and data quality flags
-
-\- Temporal and cyclical feature extraction
-
-\- Missingness profile and payment-type indicators
-
-\- K-Means clustering
-
-\- PCA dimensionality reduction
-
-\- Cluster profiling and spatial analysis
-
-\- Pickup, drop-off, and popular route analysis
-
-\- Clustering stability evaluation
-
-\- Isolation Forest anomaly detection
-
-\- Geographic analysis of anomalous trips
-
-
-
-\## Data Sources
-
-
-
-\- NYC TLC Yellow Taxi Trip Records, March 2026
-
-\- NYC TLC Taxi Zone Shapefile
-
-\- NYC TLC Taxi Zone Lookup Table
-
-
-
-Expected local data paths:
-
-
-
-\- `data/raw/yellow\_tripdata\_2026-03.parquet`
-
-\- `data/external/taxi\_zones.shp`
-
-\- `data/external/taxi\_zone\_lookup.csv`
-
-
-
-Raw datasets and external geographic files are not included in Git tracking. They must be obtained separately from the official NYC TLC sources.
-
-
-
-\## Analysis Scope
-
-
-
-\- Unit of analysis: Individual taxi trip
-
-\- Main observation period: March 1–31, 2026
-
-\- Pickup datetime is used to define the March observation period.
-
-\- Demand forecasting is based on daily trip counts.
-
-
-
-\## Methods and Tools
-
-
-
-\- Python
-
-\- pandas and NumPy
-
-\- Matplotlib and Seaborn
-
-\- GeoPandas
-
-\- scikit-learn
-
-\- Principal Component Analysis (PCA)
-
-\- K-Means clustering
-
-\- Isolation Forest
-
-\- JupyterLab
-
-
-
-\## Key Deliverables
-
-
-
-\- Phase 1 report: `outputs/reports/phase\_1\_report.md`
-
-\- Phase 2 report: `outputs/reports/phase\_2\_report.md`
-
-\- Source code: `src/`
-
-\- Notebooks: `notebooks/`
-
-\- Figures: `outputs/figures/`
-
-\- Phase 2 outputs: `outputs/phase2/`
-
-
-
-\## Phase 2 Results
-
-
-
-\- Feature engineering produced a dataset with 45 columns.
-
-\- The `payment\_type\_zero` and `missing\_profile` indicators each identify 945,748 records; their values match with zero mismatches.
-
-\- PCA retained 6 components to explain approximately 95.79% of the variance.
-
-\- The selected K-Means solution uses 2 clusters, with a Silhouette Score of approximately 0.250.
-
-\- The first two PCA components explain approximately 53.9% of the variance and are used in the 2D cluster visualization.
-
-\- Stability comparisons across random seeds produced Adjusted Rand Index values of approximately 0.98 on common comparison subsets.
-
-\- Isolation Forest identified 3,000 anomalies in a sample of 150,000 trips, corresponding to the configured 2% contamination rate.
-
-
-
-\## Quality, Reproducibility, and Limitations
-
-
-
-\- Data quality checks are performed before analysis.
-
-\- Invalid and unusual observations are identified using explicit criteria.
-
-\- Phase 2 clustering and anomaly detection use samples of 150,000 observations.
-
-\- Clustering results are evaluated using internal validation metrics and sampling stability checks.
-
-\- The selected clustering solution has limited to moderate separation; clusters should not be interpreted as perfectly distinct groups.
-
-\- Isolation Forest anomalies are statistically unusual observations, not confirmed errors or fraud.
-
-\- Forecasting results are based on a limited observation period and should be interpreted accordingly.
-
-\- Full reproduction requires the original datasets, geographic files, and dependencies listed in `requirements.txt`.
-
-
-
-\## Versioning
-
-
-
-\- Phase 1 release: `phase-1`
-
-\- Phase 2 release: `phase-2`
-
-
-
-\## Project Status
-
-
-
-Both project phases have been completed and published as GitHub releases.
-
-
-## Phase 3 — Daily Demand Forecasting (January–April 2026)
-
-- **Observation period:** January 1–April 30, 2026 (120 daily observations).
-- **Target:** citywide daily Yellow Taxi pickup count.
-- **Chronological split:** train January 15–February 28; validation March 1–31; locked test April 1–30.
-- **Forecast protocol:** one-step-ahead daily forecasting using only previously observed daily counts in lag features.
-- **Baselines:** previous-day naive and seven-day seasonal naive.
-- **Models:** Ridge regression and Random Forest.
-- **Evaluation:** MAE, RMSE, and R²; weekday/weekend subgroup evaluation; temporal-shift summary; exploratory bootstrap uncertainty.
-- **Test result:** seven-day seasonal naive achieved MAE 7,750.87 and RMSE 9,221.05; Random Forest achieved MAE 7,860.17 and RMSE 10,137.50. The simple seasonal baseline slightly outperformed the ensemble.
-- **Reproducibility:** `src/phase3/forecasting.py`, `configs/phase3_config.json`, and the daily aggregation in `outputs/tables/daily_demand_2026_jan_apr.csv`.
-- **Limitations:** four months and one held-out month do not establish annual seasonality; forecasts are one-step-ahead and citywide.
-
-
-## Phase 3 — Daily demand forecasting
-
-- Four monthly Yellow Taxi Parquet files (January–April 2026) were aggregated locally by pickup date into 120 consecutive daily observations.
-- Training: January 15–February 28; validation: March; locked test: April; one-step-ahead evaluation.
-- Baselines: previous-day naive and seven-day seasonal naive; models: Ridge and Random Forest.
-- On April, the seven-day seasonal naive baseline achieved MAE 7,750.50; Random Forest achieved MAE 7,859.92. The ensemble did not outperform the strongest baseline.
-- April mean demand was 2.47% above the January 15–March 31 reference mean. This descriptive difference is not causal evidence.
-- January 25 (44,858) and February 23 (26,039) have unusually low daily totals and require further source-level validation.
-- See `outputs/reports/phase_3_report.md` for protocol, error analysis, uncertainty, limitations, and reproducibility instructions.
+- Phase 1 tag/release: `phase-1`
+- Phase 2 tag/release: `phase-2`
+- Phase 3 tag/release: `phase-3`
