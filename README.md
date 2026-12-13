@@ -20,7 +20,7 @@ NYC-TLC-Yellow-Taxi/
 ├── README.md
 ├── PROJECT_CARD.md
 ├── AI_USAGE.md
-├── AI_USAGE_FA.md
+├── AI_USAGE.md
 ├── requirements.txt
 │
 ├── data/
@@ -455,6 +455,7 @@ outputs/reports/phase_2_report.md
 
 ```bash
 python -m pip install pandas numpy scikit-learn
+python src/phase3/build_daily_series.py  # requires monthly Parquet files in data/raw/
 python src/phase3/forecasting.py
 ```
 
