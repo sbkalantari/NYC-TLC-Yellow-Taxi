@@ -1,0 +1,2 @@
+model,test_days,MAE,bootstrap_95_low,bootstrap_95_high,note
+Random Forest,30,7860.170806892381,5685.800879726836,10235.435192675232,Exploratory day-level bootstrap; only one held-out month.

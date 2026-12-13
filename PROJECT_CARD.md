@@ -203,3 +203,17 @@ Raw datasets and external geographic files are not included in Git tracking. The
 
 
 Both project phases have been completed and published as GitHub releases.
+
+
+## Phase 3 — Daily Demand Forecasting (January–April 2026)
+
+- **Observation period:** January 1–April 30, 2026 (120 daily observations).
+- **Target:** citywide daily Yellow Taxi pickup count.
+- **Chronological split:** train January 15–February 28; validation March 1–31; locked test April 1–30.
+- **Forecast protocol:** one-step-ahead daily forecasting using only previously observed daily counts in lag features.
+- **Baselines:** previous-day naive and seven-day seasonal naive.
+- **Models:** Ridge regression and Random Forest.
+- **Evaluation:** MAE, RMSE, and R²; weekday/weekend subgroup evaluation; temporal-shift summary; exploratory bootstrap uncertainty.
+- **Test result:** seven-day seasonal naive achieved MAE 7,750.87 and RMSE 9,221.05; Random Forest achieved MAE 7,860.17 and RMSE 10,137.50. The simple seasonal baseline slightly outperformed the ensemble.
+- **Reproducibility:** `src/phase3/forecasting.py`, `configs/phase3_config.json`, and the daily aggregation in `outputs/tables/daily_demand_2026_jan_apr.csv`.
+- **Limitations:** four months and one held-out month do not establish annual seasonality; forecasts are one-step-ahead and citywide.
