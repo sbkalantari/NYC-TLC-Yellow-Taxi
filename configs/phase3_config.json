@@ -1,0 +1,26 @@
+{
+  "project": "NYC TLC Yellow Taxi",
+  "phase": 3,
+  "target": "daily number of yellow taxi pickups in NYC",
+  "frequency": "daily",
+  "data_period": ["2026-01-01", "2026-04-30"],
+  "observations": 120,
+  "split": {
+    "feature_initialization_days": 14,
+    "train_feature_dates": ["2026-01-15", "2026-02-28"],
+    "validation_feature_dates": ["2026-03-01", "2026-03-31"],
+    "test_feature_dates": ["2026-04-01", "2026-04-30"],
+    "method": "chronological one-step-ahead evaluation; lag features use only preceding observed days"
+  },
+  "features": ["lag_1", "lag_2", "lag_3", "lag_7", "lag_14", "roll_mean_7", "roll_mean_14", "dow", "day_of_month", "month", "is_weekend", "trend"],
+  "baseline_models": ["last-day naive", "7-day seasonal naive"],
+  "candidate_models": ["Ridge(alpha=10)", "RandomForestRegressor(n_estimators=400)"],
+  "random_forest_validation_search": {
+    "max_depth": [2, 3, 5, null],
+    "min_samples_leaf": [2, 4, 6]
+  },
+  "selected_random_forest": {"max_depth": 2, "min_samples_leaf": 6, "n_estimators": 400},
+  "random_state": 42,
+  "test_set_used_for_tuning": false,
+  "source": "outputs/tables/daily_demand_2026_jan_apr.csv"
+}
