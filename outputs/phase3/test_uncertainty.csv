@@ -1,2 +1,2 @@
 model,test_days,MAE,bootstrap_95_low,bootstrap_95_high,note
-Random Forest,30,7860.170806892381,5685.800879726836,10235.435192675232,Exploratory day-level bootstrap; only one held-out month.
+Random Forest,30,7859.919916,5685.541188,10235.130240,"Exploratory bootstrap of 30 April absolute errors; 10000 replicates; seed=42; one held-out month."
