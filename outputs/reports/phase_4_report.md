@@ -1,54 +1,60 @@
-# Phase 4 — Interpretability, temporal analysis, and decisions
+# فاز چهارم — تفسیرپذیری، تحلیل زمانی پیشرفته و تصمیم‌گیری
 
-## Executive summary
+## خلاصه اجرایی
 
-This phase interprets the existing one-step-ahead daily-demand experiment. The model and feature choices were made with January–February training and March validation. April remains the locked test period and is used here for subgroup and case review only. The project-provided daily aggregation was used; this report does not independently re-read the source Parquet rows.
+در این فاز، پیش‌بینی تقاضای روزانه تاکسی‌های زرد نیویورک از نظر آنچه مدل آموخته، حساسیت به انتخاب ویژگی‌ها، رفتار در زیرگروه‌های زمانی و نمونه‌های خطا بررسی شده است. آموزش با داده‌های ژانویه و فوریه و اعتبارسنجی با داده‌های مارس انجام شده است. آوریل آزمون قفل‌شده باقی مانده و در این فاز فقط برای ارزیابی زیرگروه‌ها و مرور خطاها به کار رفته است. ورودی، سری روزانهٔ تجمیع‌شده‌ای است که در پروژه موجود بوده؛ ردیف‌های فایل‌های خام Parquet در این گزارش دوباره‌خوانی و مستقلاً بازشماری نشده‌اند.
 
-The seven-day seasonal-naive baseline remains the overall April choice under equal per-day absolute-error cost (MAE 7,750.50); Random Forest MAE is 7,859.92. The gap is 109.42 trips/day, so added model complexity does not earn a citywide accuracy advantage. Subgroups differ: Random Forest weekday MAE is 6,921.73 versus 7,241.50 for the seasonal baseline, while weekend MAE is 10,439.95 versus 9,150.25. This pattern is descriptive and has only 8 weekend test days.
+با معیار خطای مطلق و هزینهٔ یکسان برای هر واحد خطا، خطای MAE خط‌مبنای فصلی هفت‌روزه در آوریل **7,750.50** سفر در روز بوده و برای Random Forest برابر **7,859.92** است. بنابراین مدل پیچیده‌تر در کل شهر برتری دقتی نشان نداده است. عملکرد زیرگروه‌ها متفاوت است: MAE مدل Random Forest در روزهای کاری **6,921.73** و خط‌مبنای فصلی **7,241.50** است؛ در آخر هفته، این دو مقدار به‌ترتیب **10,439.95** و **9,150.25** هستند. نتیجهٔ آخر هفته فقط بر پایهٔ ۸ روز آزمون است و باید با احتیاط تفسیر شود.
 
-## Question and decision context
+## مسئله و زمینهٔ تصمیم‌گیری
 
-Can the daily demand forecast support short-horizon fleet-capacity planning, and where should an operator distrust it? The appropriate operational unit is a daily planning signal, not an individual driver or trip. The evidence supports a simple weekly seasonal benchmark as the default citywide forecast, with model-assisted weekday estimates considered only after monitoring; this is a candidate workflow, not a causal or deployment claim.
+آیا پیش‌بینی روزانهٔ تقاضا می‌تواند به برنامه‌ریزی کوتاه‌مدت ظرفیت ناوگان کمک کند و در چه شرایطی باید به آن با تردید نگاه کرد؟ واحد تصمیم در این تحلیل، برنامه‌ریزی روزانه است؛ نه راننده یا سفر منفرد. شواهد فعلی از استفاده از خط‌مبنای فصلی هفت‌روزه به‌عنوان پیش‌بینی پیش‌فرض کل شهر پشتیبانی می‌کنند. استفادهٔ آزمایشی از مدل در روزهای کاری می‌تواند پس از پایش بیشتر بررسی شود؛ این پیشنهاد به‌معنای اثبات رابطهٔ علّی یا آمادگی برای استقرار عملیاتی نیست.
 
-## Data, protocol, and leakage controls
+## داده، پروتکل و کنترل نشت اطلاعات
 
-The input is 120 consecutive citywide daily pickup counts from 2026-01-01 through 2026-04-30. Features reproduce Phase 3: lags 1, 2, 3, 7, 14; rolling means 7 and 14; calendar fields; and trend. Training is 2026-01-15–02-28; validation is March; locked evaluation is April. Predictions are one-step-ahead and use prior observed counts. Hyperparameters are selected only on March MAE. Global feature importance and feature ablations are evaluated on March with models fitted only on Jan–Feb. No feature or threshold is selected from April results.
+ورودی شامل ۱۲۰ شمارش روزانهٔ متوالی از ۱ ژانویه تا ۳۰ آوریل ۲۰۲۶ است. ویژگی‌ها مطابق فاز سوم ساخته شده‌اند: وقفه‌های ۱، ۲، ۳، ۷ و ۱۴ روزه؛ میانگین‌های متحرک ۷ و ۱۴ روزه؛ متغیرهای تقویمی؛ و روند زمانی. بازهٔ آموزش ۱۵ ژانویه تا ۲۸ فوریه، اعتبارسنجی ماه مارس و آزمون قفل‌شده ماه آوریل است. پیش‌بینی‌ها یک‌گام‌به‌جلو هستند؛ بنابراین برای هر روز از شمارش واقعی روزهای پیشین استفاده می‌شود. ابرپارامترها فقط با MAE مارس انتخاب شده‌اند. اهمیت ویژگی‌ها و ablation نیز با مدل آموزش‌دیده روی ژانویه–فوریه و دادهٔ اعتبارسنجی مارس محاسبه شده‌اند. از نتایج آوریل برای انتخاب ویژگی یا آستانه استفاده نشده است.
 
-## Global interpretability
+## تفسیر کلی مدل
 
-Permutation importance measures the increase in March validation MAE after shuffling one feature at a time (30 repeats, seed 42). It is a predictive reliance diagnostic, not a causal effect. Correlated lags and rolling means can substitute for each other, so low individual importance does not mean the underlying temporal signal is irrelevant. See `outputs/phase4/permutation_importance_validation.csv` and [the figure](../figures/phase4/permutation_importance.png).
+اهمیت جایگشتی ویژگی‌ها با سنجش افزایش MAE اعتبارسنجی مارس پس از جابه‌جایی تصادفی هر ویژگی محاسبه شده است (۳۰ تکرار، seed برابر ۴۲). این معیار نشان می‌دهد مدل برای پیش‌بینی به کدام اطلاعات اتکا می‌کند؛ اثر علّی ویژگی را نشان نمی‌دهد. وقفه‌ها و میانگین‌های متحرک با یکدیگر هم‌بستگی دارند و ممکن است بخشی از اطلاعات هم‌پوشان را منتقل کنند؛ بنابراین اهمیت پایین یک ویژگی به‌تنهایی به معنای بی‌اهمیت‌بودن آن نوع اطلاعات نیست. جدول در `outputs/phase4/permutation_importance_validation.csv` قرار دارد.
 
-## Sensitivity and ablation
+![اهمیت جایگشتی ویژگی‌ها در اعتبارسنجی مارس](../figures/phase4/permutation_importance.png)
 
-Four fixed feature sets were fitted with the Phase 3-selected Random Forest settings and evaluated on March. The best validation MAE among these was `without_trend` (11,515.36; 11 features). This is a sensitivity check, not a new April model selection. The full table is `outputs/phase4/feature_ablation_validation.csv`. The ranking can change with a different month; only one 31-day validation window is available.
+## تحلیل حساسیت و ablation
 
-## Temporal shift and event analysis
+چهار مجموعهٔ ثابت از ویژگی‌ها با تنظیمات Random Forest منتخب فاز سوم روی مارس ارزیابی شدند. کمترین MAE اعتبارسنجی در مجموعهٔ `without_trend` به دست آمد: **11,515.36** با ۱۱ ویژگی. این بررسی حساسیت است و برای انتخاب دوبارهٔ مدل بر اساس آزمون آوریل به کار نرفته است. نتایج کامل در `outputs/phase4/feature_ablation_validation.csv` ثبت شده‌اند. رتبه‌بندی مجموعه‌ها ممکن است در ماه دیگری تغییر کند؛ پنجرهٔ اعتبارسنجی موجود فقط ۳۱ روز است.
 
-April mean demand was 127,708 trips/day compared with 124,627 over Jan 15–Mar 31, a descriptive change of +2.47%. Monthly and weekday/weekend summaries are in `outputs/phase4/monthly_temporal_profile.csv` and `outputs/phase4/temporal_shift_summary.csv`. A single April month cannot establish a recurring seasonal shift.
+## تغییر زمانی و تحلیل روزهای غیرعادی
 
-![Observed April demand and forecasts](../figures/phase4/april_forecasts.png)
+میانگین تقاضای آوریل **127,708** سفر در روز بوده است؛ در بازهٔ مرجع ۱۵ ژانویه تا ۳۱ مارس این مقدار **124,627** بوده و تغییر توصیفی برابر **+2.47٪** است. خلاصهٔ ماهانه و مقایسهٔ روزهای کاری و آخر هفته در `outputs/phase4/monthly_temporal_profile.csv` و `outputs/phase4/temporal_shift_summary.csv` آمده‌اند. تنها یک ماه آزمون برای اثبات الگوی فصلی تکرارشونده کافی نیست.
 
-The source audit previously flagged January 25 (44,858) and February 23 (26,039) as unusually low totals. Seven-day windows and same-weekday historical medians are exported in `outputs/phase4/flagged_event_windows.csv`. The plot shows surrounding observations; the aggregate series cannot determine whether these lows reflect service disruption, weather, incomplete extraction, or another cause. They remain flagged rather than being silently deleted. Their coincidence with a date does not establish an event effect.
+![تقاضای واقعی و پیش‌بینی‌ها در آوریل ۲۰۲۶](../figures/phase4/april_forecasts.png)
 
-![Context around the flagged low-count dates](../figures/phase4/flagged_event_windows.png)
+ممیزی قبلی منبع، دو شمارش روزانهٔ پایین را علامت‌گذاری کرده بود: ۲۵ ژانویه با **44,858** سفر و ۲۳ فوریه با **26,039** سفر. پنجرهٔ هفت‌روزهٔ اطراف هر تاریخ و میانهٔ مرجع همان روز هفته در `outputs/phase4/flagged_event_windows.csv` ثبت شده‌اند. سری تجمیع‌شده به‌تنهایی مشخص نمی‌کند علت این افت‌ها اختلال سرویس، آب‌وهوا، استخراج ناقص داده یا عامل دیگری بوده است. این مقادیر حذف نشده‌اند و هم‌زمانی آن‌ها با یک تاریخ، اثر علّی رویداد را ثابت نمی‌کند.
 
-## Subgroups and case review
+![پنجرهٔ اطراف دو روز دارای شمارش پایین](../figures/phase4/flagged_event_windows.png)
 
-April subgroup MAE is reported separately for weekdays (22 days) and weekends (8 days) for seasonal-naive, Random Forest, and previous-day baselines in `outputs/phase4/subgroup_evaluation.csv`. Random Forest is better by 319.77 trips/day on weekdays; the seasonal baseline is better by 1,289.70 on weekends. Small subgroup sizes and one month limit confidence. `outputs/phase4/case_review_april.csv` lists every date, both forecasts, signed errors, and the lowest/highest Random Forest error cases for audit.
+## مقایسهٔ زیرگروه‌ها و مرور نمونه‌ها
 
-Examples: on April 13, Random Forest predicted 109,130 against 108,924 actual trips (a close case); on April 10 it underpredicted by 21,598; on April 25 it underpredicted by 22,046. The large misses show the model's lag-based predictions can trail abrupt demand changes.
+MAE آوریل برای روزهای کاری (۲۲ روز) و آخر هفته (۸ روز)، برای خط‌مبنای فصلی، Random Forest و خط‌مبنای روز قبل در `outputs/phase4/subgroup_evaluation.csv` گزارش شده است. Random Forest در روزهای کاری به‌طور میانگین **319.77** سفر در روز خطای کمتری از خط‌مبنای فصلی دارد؛ اما خط‌مبنای فصلی در آخر هفته **1,289.70** سفر در روز بهتر است. تعداد کم روزهای آخر هفته و محدودبودن داده به یک ماه، اطمینان به این اختلاف‌ها را محدود می‌کند. فایل `outputs/phase4/case_review_april.csv` پیش‌بینی و خطای هر روز را ثبت کرده است.
 
-## Decision scenario and error costs
+برای نمونه، در ۱۳ آوریل پیش‌بینی Random Forest برابر **109,130** و مقدار واقعی **108,924** سفر بود؛ خطا حدود ۲۰۶ سفر بود. در ۱۰ آوریل مدل **21,598** سفر کمتر از مقدار واقعی پیش‌بینی کرد و در ۲۵ آوریل کم‌برآوردی **22,046** سفر بود. این خطاهای بزرگ نشان می‌دهند پیش‌بینی مبتنی بر وقفه‌ها ممکن است در برابر جهش ناگهانی تقاضا عقب بماند.
 
-For a daily planning desk that assigns equal cost to one trip/day of absolute error, choose the seven-day seasonal-naive baseline citywide: it has lower April MAE and is transparent. Under-capacity can be more costly than over-capacity, but no cost ratio or operational capacity data were supplied; therefore this analysis does not manufacture an asymmetric staffing threshold. A future decision rule should estimate asymmetric costs with operational partners and validate on additional future months. Forecasts should be treated as planning ranges, with manual checks around abrupt demand changes and data-quality alerts.
+## سناریوی تصمیم و هزینهٔ خطا
 
-## Correlation, causality, limitations, and governance
+برای یک واحد برنامه‌ریزی روزانه که هزینهٔ کم‌برآورد و بیش‌برآورد را به‌ازای هر سفر یکسان در نظر می‌گیرد، خط‌مبنای فصلی هفت‌روزه انتخاب مناسب‌تری برای کل شهر است: MAE آن در آوریل کمتر و روش آن شفاف‌تر است. کمبود ظرفیت ممکن است از ظرفیت مازاد پرهزینه‌تر باشد، اما داده‌ای دربارهٔ نسبت این هزینه‌ها یا ظرفیت عملیاتی در اختیار نبود؛ بنابراین آستانهٔ نیروی انسانی یا ظرفیت نامتقارن ساخته نشده است. طراحی یک قاعدهٔ تصمیم عملیاتی به برآورد هزینه‌ها با مشارکت ذی‌نفعان و ارزیابی روی ماه‌های آینده نیاز دارد. پیش‌بینی‌ها باید به‌عنوان راهنمای برنامه‌ریزی همراه با پایش کیفیت داده و بررسی انسانی تغییرات ناگهانی استفاده شوند.
 
-Feature importance, subgroup gaps, and the April mean difference are associations/predictive diagnostics. They do not show that calendar features cause demand or that a model intervention changes trips. Daily aggregation hides neighborhood and within-day inequity; no driver-level information is analyzed. Forecast errors are not evidence of operator behavior. The dataset contains only four months, the test covers one month, only 8 weekend test dates are available, and flagged lows lack source-level contextual explanation. The bootstrap interval resamples 30 daily errors and does not create independent months.
+## هم‌بستگی، علیت، محدودیت‌ها و حاکمیت داده
 
-## Reproducibility
+اهمیت ویژگی، اختلاف عملکرد زیرگروه‌ها و تغییر میانگین آوریل، یافته‌های توصیفی یا پیش‌بینانه‌اند. آن‌ها نشان نمی‌دهند که ویژگی‌های تقویمی علت تغییر تقاضا هستند یا مداخله در مدل تعداد سفرها را تغییر می‌دهد. تجمیع روزانه تفاوت‌های محله‌ای و درون‌روزی را پنهان می‌کند و اطلاعات فردی رانندگان در تحلیل به کار نرفته است. خطای پیش‌بینی مدرکی دربارهٔ رفتار رانندگان یا اپراتورها نیست. داده فقط چهار ماه را پوشش می‌دهد، آزمون شامل یک ماه است، و علت دو شمارش پایین با دادهٔ موجود روشن نشده است. بازهٔ bootstrap از ۳۰ خطای روزانه نمونه‌گیری می‌کند و جایگزین مشاهدهٔ ماه‌های مستقل نیست.
 
-Run from the repository root with `python src/phase4/advanced_analysis.py` after installing `requirements.txt` and placing the committed daily series at `outputs/tables/daily_demand_2026_jan_apr.csv`. Seed: 42. The script writes the CSV tables, report, and publication-ready PNG figures under `outputs/`. Exact selected RF parameters are recorded in `outputs/phase4/run_metadata.json`.
+## بازتولیدپذیری
 
-![Random Forest permutation importance](../figures/phase4/permutation_importance.png)
+از ریشهٔ مخزن، پس از نصب وابستگی‌های `requirements.txt` و در دسترس‌بودن سری روزانه در مسیر `outputs/tables/daily_demand_2026_jan_apr.csv` اجرا کنید:
+
+```bash
+python src/phase4/advanced_analysis.py
+```
+
+seed برابر ۴۲ است. اسکریپت جدول‌ها، گزارش و نمودارهای PNG را زیر `outputs/` می‌سازد. تنظیمات نهایی Random Forest در `outputs/phase4/run_metadata.json` ثبت شده‌اند.
 
