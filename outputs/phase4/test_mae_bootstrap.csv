@@ -1,0 +1,3 @@
+model,n_test_days,MAE,bootstrap_95_low,bootstrap_95_high,seed,note
+Random Forest,30,7859.91991550007,5685.541188098431,10235.130240176655,42,resamples 30 daily absolute errors; one held-out month; not a new independent month
+

@@ -91,3 +91,15 @@ To rebuild the daily series from raw monthly Parquet files, use `src/phase3/buil
 - Phase 1 tag/release: `phase-1`
 - Phase 2 tag/release: `phase-2`
 - Phase 3 tag/release: `phase-3`
+
+
+## Phase 4 — Interpretability and advanced analysis
+
+- Global Random Forest interpretation by March-validation permutation importance (30 repeats, seed 42)
+- Feature-set sensitivity/ablation on March validation; April remains untouched for model choice
+- April weekday/weekend and case-level error review, with bootstrap interval for the RF MAE
+- Descriptive temporal-shift profile and event windows for the source-flagged low-count days on January 25 and February 23
+- Decision scenario under equal per-day absolute-error costs; the 7-day seasonal-naive baseline remains preferable citywide (April MAE 7,750.50 vs RF 7,859.92)
+- Reproducible entry point: `src/phase4/advanced_analysis.py`; settings: `configs/phase4_config.json`; report: `outputs/reports/phase_4_report.md`
+
+Interpretation is predictive/descriptive, not causal. Four months of daily aggregates and one 30-day test month do not establish year-round performance; event causes remain unverified.

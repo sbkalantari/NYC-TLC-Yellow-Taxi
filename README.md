@@ -520,3 +520,18 @@ Main Phase 3 artifacts:
 - `phase-1` — data audit and exploratory analysis
 - `phase-2` — feature engineering, clustering, and anomaly detection
 - `phase-3` — January–April daily demand forecasting
+
+
+# فاز چهارم — تفسیرپذیری و تحلیل زمانی
+
+فاز چهارم از پیش‌بینی «صرفاً دارای عملکرد» به تفسیر، تحلیل حساسیت و کاربرد تصمیمی می‌پردازد. تنظیم و ارزیابی حساسیت فقط با آموزش ژانویه–فوریه و اعتبارسنجی مارس انجام می‌شود؛ آوریل به‌عنوان آزمون قفل‌شده برای تحلیل زیرگروه و خطا حفظ شده است.
+
+اجرا:
+
+```bash
+python src/phase4/advanced_analysis.py
+```
+
+خروجی‌ها در `outputs/phase4/` و نمودارها در `outputs/figures/phase4/` هستند. گزارش کامل: `outputs/reports/phase_4_report.md`. پیکربندی: `configs/phase4_config.json` و دفترچه: `notebooks/phase4_advanced_analysis.ipynb`.
+
+یافته اصلی: در آوریل، MAE baseline فصلی هفت‌روزه 7,750.50 و MAE جنگل تصادفی 7,859.92 سفر/روز است؛ بنابراین برای هزینه خطای متقارن، baseline ساده انتخاب citywide باقی می‌ماند. مقایسه زیرگروه‌ها، permutation importance، ablation ویژگی و پنجره‌های دو روز کم‌شمارش علامت‌گذاری‌شده نیز در گزارش آمده‌اند. این یافته‌ها توصیفی و پیش‌بینانه‌اند و ادعای علیت نمی‌کنند.

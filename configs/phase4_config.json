@@ -1,0 +1,26 @@
+{
+  "project": "NYC TLC Yellow Taxi",
+  "phase": 4,
+  "input": "outputs/tables/daily_demand_2026_jan_apr.csv",
+  "target": "daily number of yellow taxi pickups in NYC",
+  "frequency": "daily",
+  "period": ["2026-01-01", "2026-04-30"],
+  "protocol": {
+    "train": ["2026-01-15", "2026-02-28"],
+    "validation": ["2026-03-01", "2026-03-31"],
+    "locked_test": ["2026-04-01", "2026-04-30"],
+    "forecast_horizon": "one-step-ahead",
+    "test_set_used_for_tuning": false
+  },
+  "random_state": 42,
+  "interpretability": {
+    "method": "permutation importance",
+    "scoring": "negative MAE",
+    "repeats": 30,
+    "evaluation_period": "March 2026 validation"
+  },
+  "sensitivity_feature_sets": ["all_features", "without_calendar", "without_trend", "lags_only"],
+  "event_dates": ["2026-01-25", "2026-02-23"],
+  "bootstrap": {"replicates": 10000, "seed": 42}
+}
+

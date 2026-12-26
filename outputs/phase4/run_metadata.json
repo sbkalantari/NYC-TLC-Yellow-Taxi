@@ -1,0 +1,12 @@
+{
+  "phase": 4,
+  "random_state": 42,
+  "rf_max_depth": 2,
+  "rf_min_samples_leaf": 6,
+  "rf_n_estimators": 400,
+  "selection_metric": "March validation MAE",
+  "test_set_used_for_tuning": false,
+  "permutation_repeats": 30,
+  "bootstrap_replicates": 10000,
+  "input": "outputs/tables/daily_demand_2026_jan_apr.csv"
+}
