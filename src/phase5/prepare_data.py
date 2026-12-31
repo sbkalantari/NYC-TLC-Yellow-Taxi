@@ -51,6 +51,8 @@ def main():
     result.to_csv(OUT / "source_rebuild_comparison.csv", index=False)
     pd.DataFrame(contributions).to_csv(OUT / "source_month_contributions.csv", index=False)
     (OUT / "source_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    if result.difference.ne(0).any():
+        raise ValueError("Source mismatch: inspect source_rebuild_comparison.csv before reporting.")
     print("Days with differences:", int((result.difference != 0).sum()),
           "net difference:", int(result.difference.sum()))
 

@@ -33,7 +33,12 @@ def main():
     ci = read("city_paired_interval.csv").iloc[0]
     zi = read("zone_paired_interval.csv").iloc[0]
     audit = json.loads((OUT / "zone_data_audit.json").read_text(encoding="utf-8"))
+    rev = read("phase3_reconciliation.csv").iloc[0]
+    rolling = read("weekly_refit_april.csv")
     values = {
+        "REVISION": f"میانگین ۷۶ روز از ۱۵ ژانویه تا پایان مارس {number(rev.reference_mean)} و میانگین ۳۰ روز آوریل {number(rev.april_mean)} سفر بود. با تقسیم اختلاف دو میانگین بر میانگین مرجع، افزایش {rev.change_pct:.2f}٪ به دست آمد. عدد {rev.archived_pct:.2f}٪ در متن قدیمی با سری تطبیق‌یافته سازگار نیست. برای استناد از مقدار بازبینی‌شده استفاده می‌کنیم. نسخهٔ قبلی محفوظ است.",
+        "ROLLING": table(["آغاز", "پایان", "روز", "خطای مطلق میانگین جنگل", "مبنای هفتگی"],
+                         [[r.first,r.last,r.days,number(r.rf_mae),number(r.seasonal_mae)] for r in rolling.itertuples()]),
         "CITY_BASE": number(clean.loc[clean.model == "Seasonal naive (7 days)", "MAE"].iloc[0]),
         "CITY_RF": number(clean.loc[clean.model == "Random Forest", "MAE"].iloc[0]),
         "RAW_ROWS": f"{audit['raw_rows']:,}", "MONTH_ROWS": f"{audit['in_month_rows']:,}",
@@ -52,8 +57,8 @@ def main():
             [[r.features, number(r.MAE), number(r.RMSE)] for r in ablation.itertuples()]),
         "STRESS_TABLE": table(["افت تاریخچه", "روش", "MAE", "RMSE"],
             [[f"{r.history_reduction:.0%}", r.model, number(r.MAE), number(r.RMSE)] for r in stress.itertuples()]),
-        "CITY_INTERVAL": f"[{number(ci.low_95)}, {number(ci.high_95)}] سفر در روز",
-        "ZONE_INTERVAL": f"[{number(zi.low_95)}, {number(zi.high_95)}] سفر در منطقه‌ـ‌روز",
+        "CITY_INTERVAL": f"از منفی {number(-ci.low_95)} تا مثبت {number(ci.high_95)} سفر در روز",
+        "ZONE_INTERVAL": f"از منفی {number(-zi.low_95)} تا مثبت {number(zi.high_95)} سفر در منطقه‌ـ‌روز",
     }
     text = (ROOT / "src/phase5/report_template_fa.md").read_text(encoding="utf-8")
     for key, value in values.items():

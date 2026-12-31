@@ -3,8 +3,7 @@
 
 All model choices are made on Jan-Feb training and March validation. April is
 used only for the already specified final subgroup, case, and error analyses.
-The daily CSV is the project-provided aggregation; this script does not claim
-independent row-level validation of the source Parquet files.
+City forecasts use the daily CSV. The supplemental speed audit reads March trips.
 """
 from __future__ import annotations
 

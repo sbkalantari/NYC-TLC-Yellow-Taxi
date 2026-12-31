@@ -67,6 +67,25 @@ def city_experiment():
     val = (X.index >= "2026-03-01") & (X.index < "2026-04-01")
     test = X.index >= "2026-04-01"
     fit = train | val
+    # Expanding training window, one-step predictions with weekly refits.
+    # Post-hoc diagnostic only. No April settings selected.
+    rolling = []
+    for start in pd.date_range("2026-04-01", "2026-04-29", freq="7D"):
+        block = X.loc[start:start + pd.Timedelta(6, unit="D")]
+        past = X.loc[X.index < start]
+        m = forest().fit(past, y.loc[past.index])
+        a = y.loc[block.index]
+        rolling.append(dict(first=start.date(), last=block.index[-1].date(),
+                            train_end=past.index[-1].date(), days=len(block),
+                            rf_mae=mean_absolute_error(a, m.predict(block)),
+                            seasonal_mae=mean_absolute_error(a, block.lag_7)))
+    save(pd.DataFrame(rolling), "weekly_refit_april.csv")
+    reference = y.loc["2026-01-15":"2026-03-31"]
+    april = y.loc["2026-04-01":"2026-04-30"]
+    save(pd.DataFrame([dict(reference_days=len(reference), reference_mean=reference.mean(),
+                            test_days=len(april), april_mean=april.mean(),
+                            change_pct=100*(april.mean()/reference.mean()-1),
+                            archived_pct=3.76)]), "phase3_reconciliation.csv")
     weekly_cols = ["lag_7", "lag_14", "roll_mean_7", "roll_mean_14"]
     ab_cols = [c for c in X.columns if c not in weekly_cols]
     # March ablation uses only January-February for fitting.

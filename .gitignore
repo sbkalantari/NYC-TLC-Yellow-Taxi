@@ -12,3 +12,9 @@ venv/
 # Operating system
 .DS_Store
 Thumbs.db
+/data/raw/*.parquet
+/data/raw/*.part
+/data/raw/*.download
+/outputs/phase2/yellow_taxi_phase2_features.parquet
+/outputs/*submission*.zip
+/tmp/

@@ -13,9 +13,9 @@ def main():
     parser.add_argument("--pdf", action="store_true", help="Also render PDF with Pandoc and Chromium")
     args = parser.parse_args()
     steps = [["prepare_data.py", *(["--download"] if args.download else [])],
-             ["experiments.py"], ["build_report.py"]]
+             ["../phase4/advanced_analysis.py"], ["experiments.py"], ["build_report.py"]]
     if args.pdf:
-        steps.append(["render_pdf.py"])
+        steps.extend([["../phase4/render_report.py"], ["render_pdf.py"]])
     for script, *options in steps:
         subprocess.run([sys.executable, str(ROOT / "src/phase5" / script), *options],
                        cwd=ROOT, check=True)
