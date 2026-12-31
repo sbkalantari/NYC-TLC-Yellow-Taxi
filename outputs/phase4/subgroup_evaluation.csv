@@ -5,4 +5,3 @@ weekday,Naive (previous day),22,8238.59090909091,9571.425069634948
 weekend,Seasonal naive (7 days),8,9150.25,10495.482849778757
 weekend,Random Forest,8,10439.947227137032,12510.26075984999
 weekend,Naive (previous day),8,21208.25,24028.482520750244
-

@@ -31,17 +31,17 @@ SEED = 42
 
 raw = pd.read_csv(INPUT, parse_dates=["pickup_date"]).sort_values("pickup_date")
 assert len(raw) == 120 and raw.pickup_date.is_unique
-assert raw.pickup_date.diff().dropna().eq(pd.Timedelta(days=1)).all()
+assert raw.pickup_date.diff().dropna().eq(pd.Timedelta(1, unit="D")).all()
 assert raw.trip_count.notna().all() and (raw.trip_count >= 0).all()
 y = raw.set_index("pickup_date").trip_count.astype(float)
 
 def features_for(date: pd.Timestamp, series: pd.Series) -> dict[str, float]:
     row: dict[str, float] = {}
     for lag in (1, 2, 3, 7, 14):
-        row[f"lag_{lag}"] = float(series.loc[date - pd.Timedelta(days=lag)])
+        row[f"lag_{lag}"] = float(series.loc[date - pd.Timedelta(lag, unit="D")])
     for window in (7, 14):
         row[f"roll_mean_{window}"] = float(series.loc[
-            date - pd.Timedelta(days=window):date - pd.Timedelta(days=1)
+            date - pd.Timedelta(window, unit="D"):date - pd.Timedelta(1, unit="D")
         ].mean())
     row.update({"dow": date.dayofweek, "day_of_month": date.day,
                 "month": date.month, "is_weekend": int(date.dayofweek >= 5),
@@ -83,7 +83,7 @@ importance.to_csv(OUT / "permutation_importance_validation.csv", index=False)
 # Sensitivity / ablation: fit on Jan-Feb, compare on March only.
 ablation_rows = []
 feature_sets = {"all_features": list(X.columns),
-    "without_calendar": [c for c in X.columns if c not in ("dow", "day_of_month", "month", "is_weekend", "trend")],
+    "without_weekly_lags": [c for c in X.columns if c not in ("lag_7", "lag_14")],
     "without_trend": [c for c in X.columns if c != "trend"],
     "lags_only": [c for c in X.columns if c.startswith("lag_") or c.startswith("roll_mean_")]}
 for label, cols in feature_sets.items():
@@ -119,6 +119,12 @@ cases["day_type"] = np.where(cases.pickup_date.dt.dayofweek >= 5, "weekend", "we
 cases["case_type"] = "typical"
 cases.loc[cases.rf_abs_error.nsmallest(3).index, "case_type"] = "low_error"
 cases.loc[cases.rf_abs_error.nlargest(3).index, "case_type"] = "high_error"
+# A borderline comparison is the day the two methods' absolute errors are closest.
+cases["seasonal_abs_error"] = (cases.actual - cases.seasonal_naive).abs()
+cases["error_gap"] = (cases.rf_abs_error - cases.seasonal_abs_error).abs()
+border_index = cases.error_gap.idxmin()
+cases.loc[border_index, "case_type"] = "borderline_comparison"
+cases["borderline_comparison"] = cases.index == border_index
 cases.to_csv(OUT / "case_review_april.csv", index=False)
 
 # Bootstrap interval for the already locked April RF MAE; descriptive only.
@@ -133,15 +139,28 @@ uncertainty = pd.DataFrame([{"model": "Random Forest", "n_test_days": len(errors
     "note": "resamples 30 daily absolute errors; one held-out month; not a new independent month"}])
 uncertainty.to_csv(OUT / "test_mae_bootstrap.csv", index=False)
 
-# Descriptive event windows around the two source-flagged low-count days.
+# Retrospective anomaly screening on Jan-Feb only. Remove weekday medians
+# before calculating a robust modified z-score. No dates are removed.
+screen = y.loc[:"2026-02-28"].rename("trip_count").to_frame()
+screen["weekday_median"] = screen.groupby(screen.index.dayofweek).trip_count.transform("median")
+screen["residual"] = screen.trip_count - screen.weekday_median
+residual_center = screen.residual.median()
+mad = (screen.residual - residual_center).abs().median()
+if mad == 0:
+    raise ValueError("Cannot calculate robust anomaly scores with zero MAD.")
+screen["modified_z"] = 0.67448975 * (screen.residual - residual_center) / mad
+screen["flagged"] = screen.modified_z.abs() > 3.5
+screen.to_csv(OUT / "anomaly_screen_jan_feb.csv", index_label="pickup_date")
+
+# Descriptive windows around the previously flagged low-count days.
 event_rows = []
 events = {"2026-01-25": "January flagged low count", "2026-02-23": "February flagged low count"}
 for date_s, label in events.items():
     event_date = pd.Timestamp(date_s)
-    local = y.loc[event_date - pd.Timedelta(days=3):event_date + pd.Timedelta(days=3)]
+    local = y.loc[event_date - pd.Timedelta(3, unit="D"):event_date + pd.Timedelta(3, unit="D")]
     weekday_pool = y[(y.index.dayofweek == event_date.dayofweek) &
-        (y.index < "2026-03-01") & ((y.index < event_date - pd.Timedelta(days=7)) |
-                                     (y.index > event_date + pd.Timedelta(days=7)))]
+        (y.index < "2026-03-01") & ((y.index < event_date - pd.Timedelta(7, unit="D")) |
+                                     (y.index > event_date + pd.Timedelta(7, unit="D")))]
     ref = float(weekday_pool.median())
     for d, value in local.items():
         event_rows.append({"event": label, "event_date": event_date.date().isoformat(),
@@ -165,6 +184,26 @@ shift = pd.DataFrame([{"reference_period": "2026-01-15 to 2026-03-31",
     "april_weekend_mean": april[april.index.dayofweek >= 5].mean()}])
 shift.to_csv(OUT / "temporal_shift_summary.csv", index=False)
 
+# Compare the same frozen model across successive future windows. March was
+# also used for hyperparameter selection, so its score is optimistic.
+temporal_rows = []
+for window, mask in (("2026-03_validation", valid), ("2026-04_frozen_test", test)):
+    xx = X.loc[mask]
+    yy = y.loc[xx.index].to_numpy()
+    for name, pred in (("Random Forest (Jan-Feb fit)", rf_val.predict(xx)),
+                       ("Seasonal naive (7 days)", y.shift(7).loc[xx.index].to_numpy()),
+                       ("Naive (previous day)", y.shift(1).loc[xx.index].to_numpy())):
+        temporal_rows.append({"window": window, "model": name, "n_days": len(yy),
+            "MAE": mean_absolute_error(yy, pred),
+            "RMSE": mean_squared_error(yy, pred) ** .5})
+temporal = pd.DataFrame(temporal_rows)
+temporal.to_csv(OUT / "temporal_model_performance.csv", index=False)
+
+group_profile = cases.groupby("day_type").agg(n_days=("actual", "size"),
+    actual_mean=("actual", "mean"), actual_std=("actual", "std"),
+    rf_mean_signed_error=("rf_signed_error", "mean")).reset_index()
+group_profile.to_csv(OUT / "subgroup_demand_profile.csv", index=False)
+
 # Decision comparison under equal per-day absolute-error cost.
 decision = pd.DataFrame([
     {"policy": "Seasonal naive (7 days)", "April_MAE": seasonal_mae,
@@ -175,6 +214,18 @@ decision = pd.DataFrame([
      "weekend_MAE": float(subgroup.query("segment == 'weekend' and model == 'Random Forest'").MAE.iloc[0])},
 ])
 decision.to_csv(OUT / "decision_policy_comparison.csv", index=False)
+
+# Illustrative costs only. No operational cost ratio was supplied.
+cost_rows = []
+for name, pred in (("Seasonal naive (7 days)", seasonal), ("Random Forest", prediction)):
+    residual = y_test.to_numpy() - pred
+    under = np.maximum(residual, 0).mean()
+    over = np.maximum(-residual, 0).mean()
+    cost_rows.append({"model": name, "mean_underforecast": under,
+        "mean_overforecast": over, "equal_cost": under + over,
+        "illustrative_under_2_over_1_cost": 2 * under + over})
+costs = pd.DataFrame(cost_rows)
+costs.to_csv(OUT / "illustrative_decision_costs.csv", index=False)
 
 # Publication-ready, labeled figures.
 fig, ax = plt.subplots(figsize=(9, 5))
@@ -195,75 +246,16 @@ fig.savefig(FIG / "april_forecasts.png", dpi=180); plt.close(fig)
 fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), sharey=False)
 for ax, (date_s, label) in zip(axes, events.items()):
     event_date = pd.Timestamp(date_s)
-    local = y.loc[event_date - pd.Timedelta(days=3):event_date + pd.Timedelta(days=3)]
+    local = y.loc[event_date - pd.Timedelta(3, unit="D"):event_date + pd.Timedelta(3, unit="D")]
     ax.plot(local.index, local.values, marker="o", color="#D1495B")
     ax.axvline(event_date, color="#222", linestyle="--", linewidth=1)
     ax.set_title(label); ax.set_ylabel("Trips per day"); ax.grid(alpha=.2); ax.tick_params(axis="x", rotation=35)
 fig.suptitle("Context around two source-flagged low-count dates")
 fig.tight_layout(); fig.savefig(FIG / "flagged_event_windows.png", dpi=180); plt.close(fig)
 
-best_ab = ablation.iloc[0]
-rf_weekday = subgroup.query("segment == 'weekday' and model == 'Random Forest'").MAE.iloc[0]
-sea_weekday = subgroup.query("segment == 'weekday' and model == 'Seasonal naive (7 days)'").MAE.iloc[0]
-rf_weekend = subgroup.query("segment == 'weekend' and model == 'Random Forest'").MAE.iloc[0]
-sea_weekend = subgroup.query("segment == 'weekend' and model == 'Seasonal naive (7 days)'").MAE.iloc[0]
-shift_pct = float(shift.relative_change_pct.iloc[0])
-event_vals = {d: float(y.loc[d]) for d in events}
-report = f'''# Phase 4 — Interpretability, temporal analysis, and decisions
-
-## Executive summary
-
-This phase interprets the existing one-step-ahead daily-demand experiment. The model and feature choices were made with January–February training and March validation. April remains the locked test period and is used here for subgroup and case review only. The project-provided daily aggregation was used; this report does not independently re-read the source Parquet rows.
-
-The seven-day seasonal-naive baseline remains the overall April choice under equal per-day absolute-error cost (MAE {seasonal_mae:,.2f}); Random Forest MAE is {rf_mae:,.2f}. The gap is {rf_mae-seasonal_mae:,.2f} trips/day, so added model complexity does not earn a citywide accuracy advantage. Subgroups differ: Random Forest weekday MAE is {rf_weekday:,.2f} versus {sea_weekday:,.2f} for the seasonal baseline, while weekend MAE is {rf_weekend:,.2f} versus {sea_weekend:,.2f}. This pattern is descriptive and has only 8 weekend test days.
-
-## Question and decision context
-
-Can the daily demand forecast support short-horizon fleet-capacity planning, and where should an operator distrust it? The appropriate operational unit is a daily planning signal, not an individual driver or trip. The evidence supports a simple weekly seasonal benchmark as the default citywide forecast, with model-assisted weekday estimates considered only after monitoring; this is a candidate workflow, not a causal or deployment claim.
-
-## Data, protocol, and leakage controls
-
-The input is 120 consecutive citywide daily pickup counts from 2026-01-01 through 2026-04-30. Features reproduce Phase 3: lags 1, 2, 3, 7, 14; rolling means 7 and 14; calendar fields; and trend. Training is 2026-01-15–02-28; validation is March; locked evaluation is April. Predictions are one-step-ahead and use prior observed counts. Hyperparameters are selected only on March MAE. Global feature importance and feature ablations are evaluated on March with models fitted only on Jan–Feb. No feature or threshold is selected from April results.
-
-## Global interpretability
-
-Permutation importance measures the increase in March validation MAE after shuffling one feature at a time (30 repeats, seed {SEED}). It is a predictive reliance diagnostic, not a causal effect. Correlated lags and rolling means can substitute for each other, so low individual importance does not mean the underlying temporal signal is irrelevant. See `outputs/phase4/permutation_importance_validation.csv` and [the figure](../figures/phase4/permutation_importance.png).
-
-## Sensitivity and ablation
-
-Four fixed feature sets were fitted with the Phase 3-selected Random Forest settings and evaluated on March. The best validation MAE among these was `{best_ab.feature_set}` ({best_ab.validation_MAE:,.2f}; {int(best_ab.n_features)} features). This is a sensitivity check, not a new April model selection. The full table is `outputs/phase4/feature_ablation_validation.csv`. The ranking can change with a different month; only one 31-day validation window is available.
-
-## Temporal shift and event analysis
-
-April mean demand was {april.mean():,.0f} trips/day compared with {reference.mean():,.0f} over Jan 15–Mar 31, a descriptive change of {shift_pct:+.2f}%. Monthly and weekday/weekend summaries are in `outputs/phase4/monthly_temporal_profile.csv` and `outputs/phase4/temporal_shift_summary.csv`. A single April month cannot establish a recurring seasonal shift.
-
-![Observed April demand and forecasts](../figures/phase4/april_forecasts.png)
-
-The source audit previously flagged January 25 ({event_vals['2026-01-25']:,.0f}) and February 23 ({event_vals['2026-02-23']:,.0f}) as unusually low totals. Seven-day windows and same-weekday historical medians are exported in `outputs/phase4/flagged_event_windows.csv`. The plot shows surrounding observations; the aggregate series cannot determine whether these lows reflect service disruption, weather, incomplete extraction, or another cause. They remain flagged rather than being silently deleted. Their coincidence with a date does not establish an event effect.
-
-![Context around the flagged low-count dates](../figures/phase4/flagged_event_windows.png)
-
-## Subgroups and case review
-
-April subgroup MAE is reported separately for weekdays (22 days) and weekends (8 days) for seasonal-naive, Random Forest, and previous-day baselines in `outputs/phase4/subgroup_evaluation.csv`. Random Forest is better by {sea_weekday-rf_weekday:,.2f} trips/day on weekdays; the seasonal baseline is better by {rf_weekend-sea_weekend:,.2f} on weekends. Small subgroup sizes and one month limit confidence. `outputs/phase4/case_review_april.csv` lists every date, both forecasts, signed errors, and the lowest/highest Random Forest error cases for audit.
-
-Examples: on April 13, Random Forest predicted {cases.loc[cases.pickup_date.eq(pd.Timestamp('2026-04-13')), 'rf_prediction'].iloc[0]:,.0f} against {int(y_test.loc['2026-04-13']):,} actual trips (a close case); on April 10 it underpredicted by {cases.loc[cases.pickup_date.eq(pd.Timestamp('2026-04-10')), 'rf_abs_error'].iloc[0]:,.0f}; on April 25 it underpredicted by {cases.loc[cases.pickup_date.eq(pd.Timestamp('2026-04-25')), 'rf_abs_error'].iloc[0]:,.0f}. The large misses show the model's lag-based predictions can trail abrupt demand changes.
-
-## Decision scenario and error costs
-
-For a daily planning desk that assigns equal cost to one trip/day of absolute error, choose the seven-day seasonal-naive baseline citywide: it has lower April MAE and is transparent. Under-capacity can be more costly than over-capacity, but no cost ratio or operational capacity data were supplied; therefore this analysis does not manufacture an asymmetric staffing threshold. A future decision rule should estimate asymmetric costs with operational partners and validate on additional future months. Forecasts should be treated as planning ranges, with manual checks around abrupt demand changes and data-quality alerts.
-
-## Correlation, causality, limitations, and governance
-
-Feature importance, subgroup gaps, and the April mean difference are associations/predictive diagnostics. They do not show that calendar features cause demand or that a model intervention changes trips. Daily aggregation hides neighborhood and within-day inequity; no driver-level information is analyzed. Forecast errors are not evidence of operator behavior. The dataset contains only four months, the test covers one month, only 8 weekend test dates are available, and flagged lows lack source-level contextual explanation. The bootstrap interval resamples 30 daily errors and does not create independent months.
-
-## Reproducibility
-
-Run from the repository root with `python src/phase4/advanced_analysis.py` after installing `requirements.txt` and placing the committed daily series at `outputs/tables/daily_demand_2026_jan_apr.csv`. Seed: {SEED}. The script writes the CSV tables, report, and publication-ready PNG figures under `outputs/`. Exact selected RF parameters are recorded in `outputs/phase4/run_metadata.json`.
-
-![Random Forest permutation importance](../figures/phase4/permutation_importance.png)
-'''
-REPORT.write_text(report, encoding="utf-8")
+from report_fa import write_report
+write_report(REPORT, y, cases, importance, ablation, subgroup, temporal, costs, screen,
+             reference, april, shift, rf_mae, seasonal_mae, SEED)
 metadata = {"phase": 4, "random_state": SEED, "rf_max_depth": best_depth,
     "rf_min_samples_leaf": int(best_leaf), "rf_n_estimators": 400,
     "selection_metric": "March validation MAE", "test_set_used_for_tuning": False,
@@ -272,4 +264,3 @@ metadata = {"phase": 4, "random_state": SEED, "rf_max_depth": best_depth,
 (OUT / "run_metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 print(f"Wrote {REPORT.relative_to(ROOT)}")
 print(f"April MAE seasonal={seasonal_mae:.2f}; RF={rf_mae:.2f}; RF params depth={best_depth}, leaf={best_leaf}")
-

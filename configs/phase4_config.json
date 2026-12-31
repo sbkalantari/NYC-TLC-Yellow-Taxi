@@ -19,8 +19,7 @@
     "repeats": 30,
     "evaluation_period": "March 2026 validation"
   },
-  "sensitivity_feature_sets": ["all_features", "without_calendar", "without_trend", "lags_only"],
+  "sensitivity_feature_sets": ["all_features", "without_weekly_lags", "without_trend", "lags_only"],
   "event_dates": ["2026-01-25", "2026-02-23"],
   "bootstrap": {"replicates": 10000, "seed": 42}
 }
-

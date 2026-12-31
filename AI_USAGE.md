@@ -136,6 +136,9 @@ For Phase 3, ChatGPT was also used to help design and review a chronological one
 پروتکل اعتبارسنجی فاز سوم شامل کنترل ۱۲۰ تاریخ متوالی، بررسی نبود تاریخ تکراری و مقدار هدف تهی/منفی، جداسازی زمانی train/validation/test، انتخاب ابرپارامتر فقط با داده اعتبارسنجی، ارزیابی نهایی روی آوریل و ثبت روزهای دارای شمارش غیرمعمول بدون حذف خودکار آن‌ها بود. اجرای موفق GitHub Actions فقط اجرای موفق اسکریپت و آزمون‌های تعریف‌شده را نشان می‌دهد و جایگزین ممیزی مستقل منبع TLC نیست.
 
 
-## Phase 4 — additional use and validation record
+## فاز چهارم — استفاده از هوش مصنوعی و بررسی نتایج
 
-ChatGPT was used to translate the instructor's Phase 4 requirements into an analysis plan, implement the reproducible analysis script and report, and review the repository's existing Phase 3 protocol and outputs. The representative request was to complete Phase 4 from the assignment and the existing NYC TLC project. The implementation preserves chronological train/validation/test boundaries, computes permutation importance and feature ablations on March validation only, and uses April only for the already locked subgroup and case review. The script was run locally against the repository-provided 120-day aggregated daily series. Its April Random Forest MAE (7,859.92) matched the committed Phase 3 benchmark and the selected settings (depth 2, minimum leaf 6) matched the Phase 3 configuration. Report language, subgroup counts, flagged event values, and output tables were checked against generated CSVs. The daily counts were not independently rebuilt from the raw Parquet files in this phase; the causal interpretation and source explanations of the two flagged lows remain expressly unverified. Human ownership of final interpretation remains with the project author.
+از ChatGPT برای تطبیق خواسته‌های تکلیف، پیاده‌سازی تحلیل بازتولیدپذیر و تهیه و بازبینی گزارش فارسی کمک گرفته شد. تقسیم زمانی آموزش، اعتبارسنجی و آزمون حفظ شد. اهمیت جایگشتی و حساسیت ویژگی‌ها روی مارس بررسی شدند. ارزیابی پنجره‌های زمانی، غربال ناهنجاری، مرور نمونه‌های خطا و سناریوی فرضی هزینه نیز اجرا شدند.
+
+اسکریپت روی سری تجمیع‌شدهٔ ۱۲۰ روزه اجرا شد. MAE جنگل تصادفی در آزمون آوریل ۷٬۸۵۹٫۹۲ و خط‌مبنای هفت‌روزه ۷٬۷۵۰٫۵۰ بود. داده‌های خام پارکت در این فاز مستقلاً بازسازی نشدند و علت افت دو روز علامت‌خورده تأیید نشده است. مسئولیت تفسیر نهایی با نویسندهٔ پروژه است.
+

@@ -1,0 +1,7 @@
+window,model,n_days,MAE,RMSE
+2026-03_validation,Random Forest (Jan-Feb fit),31,11526.493925099916,15193.699943733154
+2026-03_validation,Seasonal naive (7 days),31,12187.806451612903,19739.22632729054
+2026-03_validation,Naive (previous day),31,12343.90322580645,14878.897790213256
+2026-04_frozen_test,Random Forest (Jan-Feb fit),30,11994.426963715983,15335.632151191072
+2026-04_frozen_test,Seasonal naive (7 days),30,7750.5,9220.822278951047
+2026-04_frozen_test,Naive (previous day),30,11697.166666666666,14871.013965653676
