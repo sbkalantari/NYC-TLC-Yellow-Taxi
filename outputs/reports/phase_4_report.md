@@ -103,4 +103,4 @@ python src/phase4/advanced_analysis.py
 python src/phase4/render_report.py
 ```
 
-بذر تصادفی 42 است. تنظیمات منتخب در `outputs/phase4/run_metadata.json` ثبت می‌شوند. اسکریپت گزارش فارسی، جدول‌ها و نمودارها را بازسازی می‌کند.
+بذر تصادفی 42 است. تنظیمات منتخب در `outputs/phase4/run_metadata.json` ثبت می‌شوند. اسکریپت تحلیل گزارش فارسی، جدول‌ها و نمودارها را بازسازی می‌کند. ساخت PDF به Pandoc و Edge یا Chromium نیاز دارد.
