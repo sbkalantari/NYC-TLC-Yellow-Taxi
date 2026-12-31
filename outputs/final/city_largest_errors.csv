@@ -1,0 +1,5 @@
+date,model,actual,prediction,abs_error,direction,magnitude
+2026-04-26,Naive (previous day),114792.0,161081.0,46289.0,over,large
+2026-04-25,Random Forest,161081.0,139035.14853250224,22045.851467497763,under,moderate
+2026-04-03,Ridge,110948.0,142454.26988731185,31506.26988731185,over,large
+2026-04-10,Seasonal naive (7 days),131294.0,110948.0,20346.0,under,moderate

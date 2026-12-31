@@ -1,0 +1,13 @@
+{
+  "seed": 42,
+  "city_train": "Jan-Feb",
+  "city_validation": "March",
+  "city_test": "April",
+  "zone_train": "March 8-20, seen zones only",
+  "zone_validation": "March 21-24, seen zones",
+  "zone_test": "March 25-31, seen and unseen zones",
+  "zone_history": "Observed prior counts available for unseen zones; not zero-shot",
+  "stress": "20% of dates March 18-April 29; 50% and 100% historical undercount",
+  "test_status": "April was previously evaluated in Phase 3/4; stress is retrospective",
+  "bootstrap": "5000 paired 7-day blocks for city; zone clusters for unseen zones"
+}

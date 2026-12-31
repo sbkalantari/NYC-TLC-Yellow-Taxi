@@ -1,5 +1,9 @@
 # PROJECT CARD — NYC TLC Yellow Taxi
 
+## Final phase
+
+The final report is `outputs/reports/final_report_fa.pdf`. Phase 5 evaluates held-out zones, a Manhattan transfer scenario, historical undercount stress, feature ablation and uncertainty. The four monthly files were reconciled with the committed daily series across all 120 dates. Zone tests use observed prior history and are not cold-start tests. See `README_PHASE5.md` and `VIDEO_DEFENSE_GUIDE_FA.md`. Final tag `phase-5-final`.
+
 ## Project overview
 
 This project studies NYC Yellow Taxi trip records through three phases: exploratory data analysis, trip-level machine learning, and daily demand forecasting.

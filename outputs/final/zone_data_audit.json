@@ -1,0 +1,10 @@
+{
+  "raw_rows": 3952451,
+  "in_month_rows": 3952432,
+  "valid_city_zone_rows": 3945656,
+  "excluded_rows": 6795,
+  "city_zones": 262,
+  "unseen_zones": 52,
+  "city_series_march_total": 3952443,
+  "city_minus_march_file": 11
+}

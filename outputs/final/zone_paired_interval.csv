@@ -1,0 +1,2 @@
+comparison,zones,difference,low_95,high_95,replicates
+RF minus seasonal MAE,52,-0.7436539851403243,-5.476078244922385,3.2310327351480668,5000

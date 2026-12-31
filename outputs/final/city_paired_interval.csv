@@ -1,0 +1,2 @@
+comparison,days,block_days,difference,low_95,high_95,replicates
+RF minus seasonal MAE,30,7,109.41991550006982,-3701.559790308443,2452.960699880115,5000
